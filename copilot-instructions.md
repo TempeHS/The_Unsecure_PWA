@@ -154,7 +154,7 @@ python main.py
 The application will run on `http://localhost:5000` with the following endpoints:
 
 - **`/`** - Login page (demonstrates XSS via `?msg=` parameter)
-- **`/signup.html`** - User registration (demonstrates SQL injection)
+- **`/signup.html`** - User registration (demonstrates plain text passwords and missing CSRF protection)
 - **`/success.html`** - Success page (demonstrates multiple programming flaws)
 
 ### **Database Structure**
@@ -168,7 +168,7 @@ The SQLite database (`database_files/database.db`) contains:
 
 ### **Scenario 1: "How do I identify the SQL injection flaw?"**
 
-1. **Point to programming flaw**: "Look at `user_management.py` line 19: `cur.execute(f"SELECT * FROM users WHERE username = '{username}'")`"
+1. **Point to programming flaw**: "Look at `user_management.py` line 20: `cur.execute(f"SELECT * FROM users WHERE username = '{username}'")`"
 2. **Explain the issue**: "F-string interpolation directly embeds user input into SQL queries without parameterisation"
 3. **Demonstrate secure approach**: Try payloads like `admin' OR '1'='1` to show the flaw, then discuss parameterised queries
 4. **Reference resource**: "See `.student_resources/SQL_Injection/README.md` for secure coding examples"
@@ -176,7 +176,7 @@ The SQLite database (`database_files/database.db`) contains:
 
 ### **Scenario 2: "Where is the template rendering issue?"**
 
-1. **Show location**: "`templates/index.html` line 25 uses `{{ msg|safe }}`"
+1. **Show location**: "`templates/index.html` line 30 uses `{{ msg|safe }}`"
 2. **Explain the problem**: "The `|safe` filter bypasses Jinja2's automatic escaping, allowing raw HTML/JavaScript"
 3. **Test method**: "Try URL: `http://localhost:5000/?msg=<script>alert('XSS')</script>`"
 4. **Reference resource**: "See `.student_resources/XSS/README.md` for secure template rendering techniques"
@@ -196,7 +196,7 @@ The SQLite database (`database_files/database.db`) contains:
 
 ### **Scenario 4: "How do I test the timing attack?"**
 
-1. **Explain vulnerability**: "`user_management.py` lines 29-30 create deliberate timing differences"
+1. **Explain vulnerability**: "`user_management.py` lines 21-33 create deliberate timing differences"
 2. **Show code**: "`time.sleep(random.randint(80, 90) / 1000)`"
 3. **Testing approach**: "Use the scripts in `.student_resources/file_attacks_and_side_channel_attacks/side_channel_example/`"
 4. **Learning objective**: "Timing attacks and information leakage prevention"
@@ -211,7 +211,7 @@ The SQLite database (`database_files/database.db`) contains:
 
 ### **Scenario 6: "How do I see the file security issues?"**
 
-1. **Point to code**: "`user_management.py` lines 51-60 in `listFeedback()` function"
+1. **Point to code**: "`user_management.py` lines 50-60 in `listFeedback()` function"
 2. **Explain flaw**: "Feedback content written directly to HTML files without validation"
 3. **Show risk**: "Could lead to path traversal or code injection"
 4. **Reference resource**: "`.student_resources/file_attacks_and_side_channel_attacks/README.md`"

@@ -42,7 +42,7 @@ Here is a malicious SVG. It looks like an image file (`profile.svg`), but it con
 4. The script grabs the victim's session cookie and sends it to the attacker, who can now log in as the victim.
 
 > [!NOTE]
-> This is closely related to [Cross Site Scripting - XSS](..\XSS\README.md). The SVG is just the _delivery method_ — the real damage is the script running in someone else's browser.
+> This is closely related to [Cross Site Scripting - XSS](../XSS/README.md). The SVG is just the _delivery method_ — the real damage is the script running in someone else's browser.
 
 ### Why "just checking the file extension" is not enough
 
@@ -67,43 +67,128 @@ This does **not** stop the attack, because a malicious SVG genuinely _is_ an `.s
   - Save uploads _outside_ the web root, or serve them from a separate domain.
   - Send images with `Content-Type: image/png` and `Content-Disposition: attachment` so the browser downloads them instead of running them.
   - For SVGs specifically, _sanitise_ them to strip out `<script>` tags, or convert them to a safe format like PNG.
-- **Use a [Content Security Policy - CSP](..\content_security_policy\README.md)** to stop injected scripts from running.
+- **Use a [Content Security Policy - CSP](../content_security_policy/README.md)** to stop injected scripts from running.
 - Countermeasure related vulnerabilities:
-  - [Cross Frame Scripting - XFS](..\XFS\README.md)
-  - [Cross Site Request Forgery - CSRF](..\CSRF\README.md)
-  - [Cross Site Scripting - XSS](..\XSS\README.md)
-  - [Broken Authentication and Session Management](..\broken_authentication_and_session_management\README.md).
-- Implement [Two Factor Authentication - 2FA](..\two_factor_authentication\README.md).
+  - [Cross Frame Scripting - XFS](../XFS/README.md)
+  - [Cross Site Request Forgery - CSRF](../CSRF/README.md)
+  - [Cross Site Scripting - XSS](../XSS/README.md)
+  - [Broken Authentication and Session Management](../broken_authentication_and_session_management/README.md).
+- Implement [Two Factor Authentication - 2FA](../two_factor_authentication/README.md).
 - End-user education
 - Allow-list firewalls
 - Application control policies
+
+## Unsecure and secure patterns
+
+The unsecure code is copied directly from The Unsecure PWA. The secure code is one way to patch it.
+
+### Pattern 1: User input written into a template file
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[user_management.py](../../user_management.py), `listFeedback()`
+
+```python
+def listFeedback():
+    con = sql.connect("database_files/database.db")
+    cur = con.cursor()
+    data = cur.execute("SELECT * FROM feedback").fetchall()
+    con.close()
+    f = open("templates/partials/success_feedback.html", "w")
+    for row in data:
+        f.write("<p>\n")
+        f.write(f"{row[1]}\n")
+        f.write("</p>\n")
+    f.close()
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[user_management.py](../../user_management.py)
+
+```python
+def listFeedback():
+    con = sql.connect("database_files/database.db")
+    cur = con.cursor()
+    data = cur.execute("SELECT feedback FROM feedback").fetchall()
+    con.close()
+    return data
+```
+
+[main.py](../../main.py), each time `success.html` is rendered
+
+```python
+return render_template(
+    "/success.html",
+    state=True,
+    value="Back",
+    feedback=dbHandler.listFeedback(),
+)
+```
+
+[templates/success.html](../../templates/success.html), replacing the `include` line
+
+```html
+{% for row in feedback %}
+<p>{{ row[0] }}</p>
+{% endfor %}
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+The unsecure app saves feedback into a file in the `templates` folder, and Flask then runs that file as a template. Try the feedback `{{ 7*7 }}` and the page displays `49`, which proves the server ran the user's input as code. From there, a threat actor could read files or take over the server. In the secure version, no user input is ever written to a file that the server runs. It stays in the database and is displayed as plain text.
+
+</td>
+</tr>
+</table>
 
 ## Side Channel Attacks
 
 A side-channel attack does not target a program or its code directly. Rather, a side-channel attack attempts to gather information or influence the program execution of a system by measuring or exploiting indirect effects of the system or its hardware. Put simply, a side channel attack breaks cryptography by exploiting information inadvertently leaked by a system when performing cryptography. This can be achieved by measuring or analysing various physical parameters such as supply current, execution time, and electromagnetic emission and then using machine learning to reverse engineer the cryptography.
 
-[Time based information leak](side_channel_example\README.md) is an example side channel attack which exploits the comparison of response times for correct and incorrect usernames that would then inform a brute force attack.
+[Time based information leak](side_channel_example/README.md) is an example side channel attack which exploits the comparison of response times for correct and incorrect usernames that would then inform a brute force attack.
+
+### A simple way to think about it
+
+> You knock on a door. If nobody lives there, you get silence straight away. If somebody does, you hear footsteps first. Nobody told you the house was occupied, but the delay did.
+
+The Unsecure PWA has the same problem. It replies straight away if a username does not exist, but takes longer if it does. The delay tells the threat actor which usernames are real.
 
 ## How to countermeasure side channel attacks
 
 Side-channel attacks can be tricky to defend against. They are difficult to detect in action, often do not leave any trace and may not alter a system while it's running.
 
-- Understand how the attack can be executed in the specific context of the application and user, then [code review](../security_testing_approaches/README.md#Code_review) with specific scenarios in mind.
-- Randomise operations and data access patterns for all cryptography processes
-- Introduce noise through random micro delays
-- Isochronous functions so the software runs for an exactly constant amount of time, independent of secret values.
+- Understand how the attack can be executed in the specific context of the application and user, then [code review](../security_testing_approaches/README.md#code-review) with specific scenarios in mind.
+- Make the software take the same amount of time whatever the secret values are.
+- Do the same work for valid and invalid input. For example, check a password hash even when the username does not exist.
+- Do not rely on random delays. One roll of a die tells you little, but the average of 100 rolls is predictable. In the same way, an attacker can average the times of many logins to cancel out the randomness.
 - Implement tighter rate limiting on login pages. For example, install and configure [Flask Limiter](https://flask-limiter.readthedocs.io/en/stable/)
 
+The example below makes every login take the same time by waiting until a fixed time has passed. Choose a time that is longer than your slowest login, because a login that takes longer would still leak information. See the [side channel example](side_channel_example/README.md) for how to make the login do equal work as well.
+
 ```python
-from datetime import date, datetime, timedelta
-from time import sleep
+import time
+import user_management as dbHandler
 
-start_time = datetime.now()
-end_time = start_time + timedelta(milliseconds=5)
 
-def authenticate_user (username, password)
-    #authentication to be implemented with random duration and placements of pauses during computation
-    while datetime.now() < end_time:
-        return render_template("/result.html")
-        sleep(1)
+def authenticate_user(username, password):
+    start = time.time()
+    is_logged_in = dbHandler.retrieveUsers(username, password)
+    time_taken = time.time() - start
+
+    # Wait so that every login takes half a second
+    if time_taken < 0.5:
+        time.sleep(0.5 - time_taken)
+    return is_logged_in
 ```

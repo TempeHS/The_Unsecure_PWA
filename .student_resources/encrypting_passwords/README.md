@@ -40,14 +40,14 @@ bytes = b'...' literals = a sequence of bytes. A “byte” is the smallest inte
 __Example of a byte string:__
 
 ```python
-my_byte_string = b"This is a byte string It will be stored as a sequence of bytes".
+my_byte_string = b"This is a byte string It will be stored as a sequence of bytes"
 ```
 
 ## Hashing Passwords
 
 ### Why do we need to Hash a Password?
 
-Hashing is used mainly to protect a password from hackers. Suppose a website is hacked, and cybercriminals don’t get access to your password. Instead, they get access to the encrypted “hash” created by the method of hashing.
+Hashing is used mainly to protect a password from hackers. Suppose a website is hacked, and cybercriminals don’t get access to your password. Instead, they get access to the “hash” created by the method of hashing.
 
 ### Why do we use salt in hashing?
 
@@ -55,6 +55,98 @@ Historically, only the password’s cryptographic hash function was maintained o
 
 ### What is BCrypt?
 
-The BCrypt Algorithm is a Python library used to hash and salt passwords securely. It enables the creation of a password protection layer that can develop local hardware innovation to protect against long-term hazards or threats, such as attackers having the computational capacity to guess passwords twice as efficiently.
+BCrypt is a password hashing algorithm, and `bcrypt` is the Python library that implements it. It adds a salt to each password and is deliberately slow, so guessing passwords takes a long time. The work factor can be increased as computers become faster.
 
 All the necessary code snippets for this task are found in [example.py](example.py).
+
+## Unsecure and secure patterns
+
+The unsecure code is copied directly from The Unsecure PWA. The secure code is one way to patch it.
+
+### Pattern 1: Password saved as plain text
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[user_management.py](../../user_management.py), `insertUser()`
+
+```python
+cur.execute(
+    "INSERT INTO users (username,password,dateOfBirth) VALUES (?,?,?)",
+    (username, password, DoB),
+)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[user_management.py](../../user_management.py)
+
+```python
+import bcrypt
+
+hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
+cur.execute(
+    "INSERT INTO users (username,password,dateOfBirth) VALUES (?,?,?)",
+    (username, hashed.decode(), DoB),
+)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+Anyone who sees the unsecure database can read every password and try it on the user's other accounts. A hash cannot be reversed, and bcrypt is deliberately slow, so guessing takes far longer. `gensalt()` creates a new random salt for each user, so two people with the same password have different hashes. The fixed salt in [example.py](example.py) is only there to make the demonstration repeatable, so do not copy it into an app.
+
+</td>
+</tr>
+</table>
+
+### Pattern 2: Password compared as plain text
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[user_management.py](../../user_management.py), `retrieveUsers()`
+
+```python
+cur.execute(f"SELECT * FROM users WHERE password = '{password}'")
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[user_management.py](../../user_management.py)
+
+```python
+cur.execute(
+    "SELECT password FROM users WHERE username = ?",
+    (username,),
+)
+stored = cur.fetchone()[0]
+password_ok = bcrypt.checkpw(password.encode(), stored.encode())
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+You cannot search for a salted hash with SQL, because the same password gives a different hash for every user. `checkpw` reads the salt from the stored hash, hashes the password that was entered, and compares the results safely. This code runs after the app has checked that the username exists. Accounts created before this change still hold plain text passwords, so delete them and sign up again.
+
+</td>
+</tr>
+</table>

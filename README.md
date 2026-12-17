@@ -72,7 +72,7 @@ Other Sandbox options:
 
 ```bash
 git clone https://github.com/TempeHS/The_Unsecure_PWA.git
-CD The_Unsecure_PWA
+cd The_Unsecure_PWA
 python main.py
 ```
 

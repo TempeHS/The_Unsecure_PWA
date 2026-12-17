@@ -19,14 +19,14 @@ Code review is the process of thoroughly examining and evaluating an application
 
 | Area of focus            | Questions to ask                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Privacy                  | <ul><li>Is sensitive data stored that is not required for the application?</li><li>Is sensitive data in error logged to the log files?</li><li>Are passwords encrypted before storage or use?</li><li>Can users download and delete their data?</li><li>Are users provided access to the privacy policy?</li><li>Are users who shouldn't have access to the log files able to access them (any or all employees)?</li></ul> |
+| Privacy                  | <ul><li>Is sensitive data stored that is not required for the application?</li><li>Is sensitive data in error logged to the log files?</li><li>Are passwords hashed before storage?</li><li>Can users download and delete their data?</li><li>Are users provided access to the privacy policy?</li><li>Are users who shouldn't have access to the log files able to access them (any or all employees)?</li></ul> |
 | Authentication           | <ul><li>Are application users authenticated, or are they all treated as anonymous users?</li><li>What factors are used for authentication (such as passwords, tokens, and certificates)?</li><li>If passwords are being used, are there any policies regarding complexity or age in place?</li></ul>                                                                                                                        |
 | Authorization            | <ul><li>Are there different roles that users can be given depending on the applications’ function?</li><li>Is the authorization data cached checked for each incoming request?</li><li>Are there any private, sensitive data files stored in the web root that are not authorized for the regular user?</li></ul>                                                                                                           |
-| Data Validation          | <ul><li>Is the user-submitted data validated?</li><li>Is data validated as soon as it comes in from the user or when it is used by the code?</li><li>How is the data validation accomplished (whitelisting, blacklisting, min/max, etc.)?</li><li>Are you using a database? If so, are you passing arguments</li></ul>                                                                                                      |
+| Data Validation          | <ul><li>Is the user-submitted data validated?</li><li>Is data validated as soon as it comes in from the user or when it is used by the code?</li><li>How is the data validation accomplished (whitelisting, blacklisting, min/max, etc.)?</li><li>Are you using a database? If so, are you passing arguments as query parameters?</li></ul>                                                                                                      |
 | Exception/Error Handling | <ul><li>What approach(s) for error handling is being used?</li><li>What kind of details about an error are displayed to the user?</li><li>Are errors logged with enough detail for analysis?</li><li>Are database errors logged with enough detail for analysis?</li></ul>                                                                                                                                                  |
 | Session Management       | <ul><li>Is there any way the application manages or stores session state, and if so, how?</li><li>How is the session id being generated?</li><li>Is the previous session deleted when a user logs into the site and creates a new session?</li><li>Are tokens used for session management? If yes, what algorithm is used?</li><li>Any timeouts for sessions?</li></ul>                                                     |
-| Logging                  | <ul>Is any logging being used within the code?<li>Where are generated log messages sent?</li><li>Are you logging any input that is not validated first or data that has failed validation?</li><li>Are log messages time-stamped?</li><li>Is any sensitive data written to a log (e.g., password, API key, etc.)?</li></ul>                                                                                                 |
-| Encryption               | <ul>Are there any encryption algorithms used within the code at all? (SSL, TLS, RSA?)</li><li>Are passwords encrypted before use with a 'salt' and a 'hash' algorithm></li><li>Where did you get the library's implementation, and what version is it using?</li></ul>                                                                                                                                                      |
+| Logging                  | <ul><li>Is any logging being used within the code?</li><li>Where are generated log messages sent?</li><li>Are you logging any input that is not validated first or data that has failed validation?</li><li>Are log messages time-stamped?</li><li>Is any sensitive data written to a log (e.g., password, API key, etc.)?</li></ul>                                                                                                 |
+| Encryption               | <ul><li>Are there any encryption algorithms used within the code at all? (SSL, TLS, RSA?)</li><li>Are passwords hashed before storage with a 'salt' and a 'hash' algorithm?</li><li>Where did you get the library's implementation, and what version is it using?</li></ul>                                                                                                                                                      |
 
 ---
 
@@ -56,7 +56,7 @@ Dynamic application security testing (DAST) is a testing methodology in which te
 
 | _DAST advantages_                                               | _DAST disadvantages_                                              |
 | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Produces virtually no false positives                           | Requires working application to be tested                         |
+| Usually produces fewer false positives                          | Requires working application to be tested                         |
 | Can discover runtime issues                                     | Needs special testing infrastructure and customization            |
 | Can discover issues based on user interaction with the software | Often performed towards the end of the software development cycle |
 | Does not require access to the source code                      | Does not cover all code paths                                     |
@@ -103,10 +103,10 @@ Penetration testing (or pen testing) is a security exercise in which a cyber-sec
 
 ### Brute force testing tools/support
 
-- [XSS test scripts](.student_resources\XSS\README.md#Non-destructive_XSS_Test_Scripts) some sample scripts to apply to input boxes to test for XSS vulnerabilities.
+- [XSS test scripts](../XSS/README.md#how-to-penetrate-test-for-this-vulnerability) some sample scripts to apply to input boxes to test for XSS vulnerabilities.
 - [SQL Injections test scripts](https://www.w3schools.com/sql/sql_injection.asp) some sample scripts to apply to login and input boxes to test for SQL injection vulnerabilities.
 - [Common usernames & passwords](https://github.com/danielmiessler/SecLists/tree/master/Passwords/Common-Credentials) to input to any dictionary or brute-force test.
-- [Simple HTTP Request Tool](.student_resources\flask_safe_API\index.html) a simple website to test HTTP requests for a localhost website.
+- [Simple HTTP Request Tool](../flask_safe_API/index.html) a simple website to test HTTP requests for a localhost website.
 - [CyberChef - The Cyber Swiss Army Knife](https://gchq.github.io/CyberChef/) A simple, intuitive web app for analysing and decoding data.
 
 ### Pen testing tools/support
@@ -117,7 +117,172 @@ Penetration testing (or pen testing) is a security exercise in which a cyber-sec
 - [SSL Tools](https://www.ssllabs.com/projects/index.html) suite of SSL scanning tools.
 - [Postman](https://www.postman.com/) A tool to test API's and applications.
 - [Wireshark](https://www.wireshark.org/about.html) the world's foremost network protocol analyser.
-- [A expensive list of open source pen-testing tools](https://www.esecurityplanet.com/applications/open-source-penetration-testing-tools/).
+- [An extensive list of open source pen-testing tools](https://www.esecurityplanet.com/applications/open-source-penetration-testing-tools/).
 
 > [!Caution]
 > For the [NESA software engineering syllabus](https://curriculum.nsw.edu.au/learning-areas/tas/software-engineering-11-12-2022/overview); students only need to know that penetration testing tools exist and have basic experience with using a tool and it's reporting capabilities. Students should not spend excessive time comparing or testing different tools.
+
+## Unsecure and secure patterns
+
+The unsecure code is copied directly from The Unsecure PWA. The secure code is one way to patch it.
+
+### Pattern 1: Found by code review: a login logic flaw
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[user_management.py](../../user_management.py), `retrieveUsers()`
+
+```python
+cur.execute(f"SELECT * FROM users WHERE password = '{password}'")
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[user_management.py](../../user_management.py)
+
+```python
+cur.execute(
+    "SELECT password FROM users WHERE username = ?",
+    (username,),
+)
+row = cur.fetchone()
+return row is not None and bcrypt.checkpw(
+    password.encode(), row[0].encode()
+)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+The unsecure query never mentions the username, so any user's password will unlock any account. A SAST tool can flag the f-string, but it does not know what a login is *supposed* to do. A person asking "whose password is this?" finds the flaw quickly. The secure version checks the password against the hash that belongs to that user.
+
+</td>
+</tr>
+</table>
+
+### Pattern 2: Found by SAST: debug mode left on
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[main.py](../../main.py), app start up
+
+```python
+app.run(debug=True, host="0.0.0.0", port=5000)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
+app.run(debug=False, host="127.0.0.1", port=5000)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+`debug=True` can give a threat actor a Python console on the server, and `0.0.0.0` opens the app to the whole network. Both are fixed patterns in the source code, so a tool such as Bandit can find them in seconds without running the app. Scanning every change stops the mistake from coming back.
+
+</td>
+</tr>
+</table>
+
+### Pattern 3: Found by DAST: input reflected in the page
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[templates/index.html](../../templates/index.html), user message
+
+```html
+<div>{{ msg|safe }}</div>
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[templates/index.html](../../templates/index.html)
+
+```html
+<div>{{ msg }}</div>
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+A DAST tool sends test scripts such as `/?msg=<script>alert(1)</script>` to the running app and looks for them in the reply. The unsecure page returns the script unchanged, so it is reported. The secure page returns `&lt;script&gt;`, which the browser only displays. After patching, run the same test again to prove that the fix works.
+
+</td>
+</tr>
+</table>
+
+### Pattern 4: Found by vulnerability assessment: unknown library versions
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[requirements.txt](../../requirements.txt), first four lines
+
+```text
+Flask
+Flask_cors
+Flask-csp
+Flask-WTF
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[requirements.txt](../../requirements.txt)
+
+```text
+Flask==3.1.3
+Flask-Cors==6.0.5
+Flask-csp==0.10
+Flask-WTF==1.3.0
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+Without version numbers, each computer may install something different, so nobody can say which known vulnerabilities apply. Exact versions mean the code you tested is the code you release, and a tool such as `pip-audit` can check them against a list of known vulnerabilities. Versions must then be reviewed and updated regularly. [old_jquery.js](old_jquery.js), a library from 2009, shows what happens when they are not.
+
+</td>
+</tr>
+</table>

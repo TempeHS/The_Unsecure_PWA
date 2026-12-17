@@ -37,7 +37,7 @@ def check_password(password: str) -> bytes:
     if len(password) < 8:
         raise ValueError("less than 8 characters")
     if len(password) > 20:
-        raise ValueError("more than 10 characters")
+        raise ValueError("more than 20 characters")
     if re.search(r"[ ]", password):
         raise ValueError("contains ' ' space characters")
     if not re.search(r"[A-Z]", password):
@@ -61,6 +61,7 @@ def replace_characters(input_string: str) -> str:
         if char_list[i] in to_replace:
             index = to_replace.index(char_list[i])
             char_list[i] = replacements[index]
+    return "".join(char_list)
 
 
 # Function to sanitise text using a library
@@ -86,8 +87,8 @@ def validate_name(name: str) -> bool:
 
 # A simple function to check a number is valid
 def validate_number(number: str) -> bool:
-    # Check if the name is valid (only alphabets allowed).
-    if number.isalpha():
+    # Check if the number is valid (only the digits 0-9 allowed).
+    if not (number.isascii() and number.isdigit()):
         return False
     return True
 

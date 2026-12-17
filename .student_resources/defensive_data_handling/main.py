@@ -26,7 +26,8 @@ if __name__ == '__main__':
     try:
         print (f"The password as the byte string : {sanitiser.check_password(password).hex()} is ready to be encryted" )
     except TypeError:
-        logger.error(f"Type errors for password:{password}")
+        # Log what went wrong but never the password itself
+        logger.error(f"Type error for password: expected str but received {type(password).__name__}")
         print("TypeError has been logged")
     except ValueError as inst:
         print(f"Not a valid password because it has {inst.args}.")

@@ -20,16 +20,71 @@ Cross-frame scripting (XFS) is an attack that combines malicious JavaScript with
 </script> 
 ```
 
+> [!Note]
+> Modern browsers stop a page from reading an iframe that comes from a different website, so this script logs an error when it is tested against the Unsecure PWA. The threat actor needs to get around that protection, for example by using a proxy as described below, or trick the user into clicking on the hidden page.
+
 This attack is particularly effective on mobile devices, as the browser hides most of the URL, and the spoofing page only requires some HTML and some inline JS. That is why XFS, coupled with SMS phishing, are some of the most successful.
 
 ### As a more sophisticated attack, the threat actors would
 
 1. Serve both sites through a proxy circumventing any CORS [Content Security Policy (CSP)](../content_security_policy/README.md).
 2. Have a back-to-base script that intercepts and transmits input data (username, password, credit card, etc) without the user knowing.
-3. Have a threat actor listening for inputs and interacting/handling the victim, which is how [2FA](..\two_factor_authentication\README.md) is often bypassed.
+3. Have a threat actor listening for inputs and interacting/handling the victim, which is how [2FA](../two_factor_authentication/README.md) is often bypassed.
 
 ## How to countermeasure this vulnerability
 
 1. End user education.
-2. Monitor server [logs](..\defensive_data_handling\README.md#Logging) for unusually repetitive GET calls.
-3. Implement a [Content Security Policy (CSP)](../content_security_policy/README.md) blocking `<iframe>` loading.
+2. Monitor server [logs](../defensive_data_handling/README.md#logging) for unusually repetitive GET calls.
+3. Implement a [Content Security Policy (CSP)](../content_security_policy/README.md) with `frame-ancestors 'none'`, so other websites cannot load your app in an `<iframe>`.
+
+## Unsecure and secure patterns
+
+The unsecure code is copied directly from The Unsecure PWA. The secure code is one way to patch it.
+
+### Pattern 1: Any website can load the app in a frame
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[main.py](../../main.py), app setup
+
+```python
+app = Flask(__name__)
+# Enable CORS to allow cross-origin requests (needed for CSRF demo in Codespaces)
+CORS(app)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
+app = Flask(__name__)
+
+
+@app.after_request
+def block_framing(response):
+    response.headers["Content-Security-Policy"] = (
+        "frame-ancestors 'none'"
+    )
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+The unsecure app sends no framing rules, so [index.html](index.html) can display the real login page inside a page the threat actor controls. `frame-ancestors 'none'` tells the browser to refuse to show this app in any frame, and `X-Frame-Options` does the same job in older browsers. Because `after_request` runs for every response, no page is missed. This rule must be sent as a header, as browsers ignore `frame-ancestors` in a `<meta>` tag. If you already send a [Content Security Policy](../content_security_policy/README.md), add `frame-ancestors` to that policy.
+
+</td>
+</tr>
+</table>
