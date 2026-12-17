@@ -24,11 +24,94 @@ SELECT * FROM users WHERE username = '105' OR 1=1 AND password = '105' OR 1=1;
 
 ## How to countermeasure this vulnerability
 
-- Regular [code reviews](../security_testing_approaches/README.md#Code_review)
-- Update backend languages (most versions of PHP are vulnerable)
-- Implement an [API](..\flask_safe_API\README.md) with built-in security as the interface to the SQL database
+- Regular [code reviews](../security_testing_approaches/README.md#code-review)
+- Keep the backend language, database and libraries up to date. Updates fix known vulnerabilities, but they cannot fix unsafe queries in your own code.
+- Implement an [API](../flask_safe_API/README.md) with built-in security as the interface to the SQL database
 - Implement [Defensive data handling](../defensive_data_handling/README.md).
 - Require authentication before accepting any form of input
 - Never construct queries with concatenating and binary comparison, i.e. `cur.execute(f"SELECT * FROM users WHERE username == '{username}' AND password == '{password}'")`.
 - Use query parameters, i.e. `cur.execute('SELECT * FROM users WHERE username == ? AND password == ?', (username, password))`.
-- Salt database table names with a 5-character random string
+
+## Unsecure and secure patterns
+
+The unsecure code is copied directly from The Unsecure PWA. The secure code is one way to patch it.
+
+### Pattern 1: Login query built with an f-string
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[user_management.py](../../user_management.py), `retrieveUsers()`
+
+```python
+cur.execute(f"SELECT * FROM users WHERE username = '{username}'")
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[user_management.py](../../user_management.py)
+
+```python
+cur.execute(
+    "SELECT password FROM users WHERE username = ?",
+    (username,),
+)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+The f-string pastes the user's input into the SQL, so the username `' OR '1'='1` changes the query to one that matches every user. With a `?` placeholder, the SQL and the data are sent to the database separately. The input is only ever treated as a value, so the same attack just searches for a user with that strange name. Selecting only the column that is needed also limits what can leak.
+
+</td>
+</tr>
+</table>
+
+### Pattern 2: Feedback saved with an f-string
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[user_management.py](../../user_management.py), `insertFeedback()`
+
+```python
+cur.execute(f"INSERT INTO feedback (feedback) VALUES ('{feedback}')")
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[user_management.py](../../user_management.py)
+
+```python
+cur.execute(
+    "INSERT INTO feedback (feedback) VALUES (?)",
+    (feedback,),
+)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+In the unsecure version, the feedback `x'), ((SELECT password FROM users LIMIT 1)) --` saves a real password as public feedback. Even honest feedback such as `It's great` crashes the app, because the apostrophe ends the SQL string early. The placeholder fixes both problems. `insertUser()` in the same file already uses this secure pattern, so compare the two functions.
+
+</td>
+</tr>
+</table>

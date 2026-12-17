@@ -5,7 +5,7 @@
       "label": "Start Flask Server",
       "type": "shell",
       "command": "python",
-      "args": ["app.py"],
+      "args": ["main.py"],
       "group": {
         "kind": "build",
         "isDefault": true

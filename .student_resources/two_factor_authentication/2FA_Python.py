@@ -15,7 +15,7 @@ def verify_code(key: str, code: str):
     totp = pyotp.TOTP(key)
     return totp.verify(code)
 
-key = gen_key() #TOFO: Put in Database
+key = gen_key() #TODO: Put in Database
 
 print(key)
 

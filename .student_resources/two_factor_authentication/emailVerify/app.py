@@ -5,7 +5,7 @@ from twilio.rest import Client
 
 load_dotenv()
 app = Flask(__name__)
-app.secret_key = 'secretkeylol'
+app.secret_key = os.environ['SECRET_KEY']
 
 TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID')
 TWILIO_AUTH_TOKEN= os.environ.get('TWILIO_AUTH_TOKEN')
