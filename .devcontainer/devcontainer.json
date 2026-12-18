@@ -1,6 +1,6 @@
 {
   "name": "UnSecure PWA Development Environment",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/python:3.14-bookworm",
   "features": {
     "ghcr.io/devcontainers-contrib/features/coverage-py:2": {}
   },
