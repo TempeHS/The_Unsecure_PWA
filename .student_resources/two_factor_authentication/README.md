@@ -112,8 +112,8 @@ def enable_2fa():
     return page, error_code
 ```
 
-> [!Note]
-> If your app has a [Content Security Policy](../content_security_policy/README.md), add `img-src 'self' data:` to it. Otherwise the browser will block the QR code.
+> [!NOTE]
+> If your app has a [Content Security Policy](../content_security_policy/README.md), allow `data:` images on this page. Otherwise the browser will block the QR code. [Change the policy for one page](../content_security_policy/README.md#change-the-policy-for-one-page) shows you how.
 
 ## Ask for the code at every login
 

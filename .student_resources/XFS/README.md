@@ -20,7 +20,7 @@ Cross-frame scripting (XFS) is an attack that combines malicious JavaScript with
 </script> 
 ```
 
-> [!Note]
+> [!NOTE]
 > Modern browsers stop a page from reading an iframe that comes from a different website, so this script logs an error when it is tested against the Unsecure PWA. The threat actor needs to get around that protection, for example by using a proxy as described below, or trick the user into clicking on the hidden page.
 
 This attack is particularly effective on mobile devices, as the browser hides most of the URL, and the spoofing page only requires some HTML and some inline JS. That is why XFS, coupled with SMS phishing, are some of the most successful.
@@ -65,16 +65,20 @@ CORS(app)
 [main.py](../../main.py)
 
 ```python
+from flask_talisman import Talisman
+
 app = Flask(__name__)
 
+csp = {
+    "default-src": "'self'",
+    "frame-ancestors": "'none'",
+}
 
-@app.after_request
-def block_framing(response):
-    response.headers["Content-Security-Policy"] = (
-        "frame-ancestors 'none'"
-    )
-    response.headers["X-Frame-Options"] = "DENY"
-    return response
+talisman = Talisman(
+    app,
+    content_security_policy=csp,
+    frame_options="DENY",
+)
 ```
 
 </td>
@@ -83,8 +87,11 @@ def block_framing(response):
 <th align="left">💡 Why it is better</th>
 <td>
 
-The unsecure app sends no framing rules, so [index.html](index.html) can display the real login page inside a page the threat actor controls. `frame-ancestors 'none'` tells the browser to refuse to show this app in any frame, and `X-Frame-Options` does the same job in older browsers. Because `after_request` runs for every response, no page is missed. This rule must be sent as a header, as browsers ignore `frame-ancestors` in a `<meta>` tag. If you already send a [Content Security Policy](../content_security_policy/README.md), add `frame-ancestors` to that policy.
+The unsecure app sends no framing rules, so [index.html](index.html) can display the real login page inside a page the threat actor controls. `frame-ancestors 'none'` tells the browser to refuse to show this app in any frame, and `frame_options="DENY"` sends the `X-Frame-Options` header, which does the same job in older browsers. Talisman adds both headers to every response, so no page is missed. This rule must be sent as a header, as browsers ignore `frame-ancestors` in a `<meta>` tag. If you already use Talisman to send a [Content Security Policy](../content_security_policy/README.md), add `frame-ancestors` and `frame_options` to your existing code, as you only need one `Talisman(...)` in your app.
 
 </td>
 </tr>
 </table>
+
+> [!IMPORTANT]
+> When debug mode is off, Talisman redirects every request to HTTPS, so your pages will not load until [TLS](../SSL_TLS_Encryption/README.md) and a domain have been configured. While you are testing over HTTP, add `force_https=False` and `session_cookie_secure=False` to `Talisman(...)`, then remove them once TLS and a domain have been configured.

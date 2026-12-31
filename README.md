@@ -1,4 +1,4 @@
-> [!Caution]
+> [!CAUTION]
 >
 > # DISCLAIMER
 >
@@ -42,7 +42,7 @@ Other Sandbox options:
 
 ---
 
-> [!Tip]
+> [!TIP]
 >
 > ## Teaching advice:
 >
@@ -60,7 +60,7 @@ Other Sandbox options:
 4. Flask: `pip install flask`
 5. The resources and samples in [.student_resources](.student_resources/) require additional dependencies. Please refer to the README.md in each folder.
 
-> [!Important]
+> [!IMPORTANT]
 > MacOS users may have a `pip3` soft link instead of `pip`, run the below commands to see what path your system is configured with and use that command through the project.
 >
 > ```bash
@@ -82,7 +82,7 @@ Once deployed, the app can be accessed on either:
 - [http://127.0.0.1:5000](http://127.0.0.1:5000)
 - [http://{10.185.x.x}:5000](http://10.185.0.0:5000) where 10.185.x.x is the LAN IP address for the host
 
-> [!Tip]
+> [!TIP]
 > Many of the resources in [.student_resources](.student_resources/) have been written assuming the student is running the app locally, so http://127.0.0.1:5000 has been used. If the teacher is hosting the app and students are black-box testing, then the HTML/JS in the examples will need changing to reference the remote URL.
 
 ---

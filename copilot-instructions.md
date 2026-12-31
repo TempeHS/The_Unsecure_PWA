@@ -124,7 +124,7 @@ The `.student_resources/` folder contains comprehensive educational materials fo
 
 - **`CSRF/`** - Cross-site request forgery: token-based protection
 - **`invalid_forwards_and_redirects/`** - Invalid forwarding and redirecting: URL validation and whitelisting
-- **`content_security_policy/`** - Browser security headers and CSP
+- **`content_security_policy/`** - Browser security headers and CSP using Flask-Talisman
 
 ### **Advanced Programming Patterns**
 

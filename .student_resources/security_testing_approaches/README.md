@@ -89,7 +89,7 @@ Threat modelling is the process of using hypothetical scenarios, system diagrams
 
 ## Penetration testing
 
-> [!Warning]
+> [!WARNING]
 > Students MUST be extremely aware of the legal implications of performing unauthorised penetration testing. Students MUST only perform penetration tests on their applications or peers' applications with expressed permission.
 
 Penetration testing (or pen testing) is a security exercise in which a cyber-security expert attempts to find and exploit vulnerabilities in a computer system. The purpose of this simulated attack is to identify any weak spots in a system’s defences that attackers could exploit by deploying the same strategies. Penetration testing requires the use of both automated tools and brute-force attacks.
@@ -119,7 +119,7 @@ Penetration testing (or pen testing) is a security exercise in which a cyber-sec
 - [Wireshark](https://www.wireshark.org/about.html) the world's foremost network protocol analyser.
 - [An extensive list of open source pen-testing tools](https://www.esecurityplanet.com/applications/open-source-penetration-testing-tools/).
 
-> [!Caution]
+> [!CAUTION]
 > For the [NESA software engineering syllabus](https://curriculum.nsw.edu.au/learning-areas/tas/software-engineering-11-12-2022/overview); students only need to know that penetration testing tools exist and have basic experience with using a tool and it's reporting capabilities. Students should not spend excessive time comparing or testing different tools.
 
 ## Unsecure and secure patterns
@@ -256,7 +256,7 @@ A DAST tool sends test scripts such as `/?msg=<script>alert(1)</script>` to the 
 ```text
 Flask
 Flask_cors
-Flask-csp
+Flask-talisman
 Flask-WTF
 ```
 
@@ -271,7 +271,7 @@ Flask-WTF
 ```text
 Flask==3.1.3
 Flask-Cors==6.0.5
-Flask-csp==0.10
+Flask-talisman==1.1.0
 Flask-WTF==1.3.0
 ```
 

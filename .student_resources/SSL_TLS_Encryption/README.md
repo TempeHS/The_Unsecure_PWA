@@ -2,7 +2,7 @@
 
 Unencrypted data is unprotected information that is easily readable. Unencrypted data is a high security risk because it can be intercepted during transmission. Secure Sockets Layer (SSL) and its more modern and secure replacement, Transport Layer Security (TLS) is the protocol for encrypting HTTP traffic.
 
-> [!Note]
+> [!NOTE]
 > Modern SSL/TLS certificates use the TLS protocol, but SSL remains a popular acronym amongst security experts.
 
 ## How to penetrate test for this vulnerability
@@ -85,15 +85,16 @@ CORS(app)
 [main.py](../../main.py)
 
 ```python
+from flask_talisman import Talisman
+
 app = Flask(__name__)
 
-
-@app.after_request
-def require_https(response):
-    response.headers["Strict-Transport-Security"] = (
-        "max-age=31536000; includeSubDomains"
-    )
-    return response
+talisman = Talisman(
+    app,
+    force_https=True,
+    strict_transport_security=True,
+    strict_transport_security_max_age=31536000,
+)
 ```
 
 </td>
@@ -102,11 +103,14 @@ def require_https(response):
 <th align="left">💡 Why it is better</th>
 <td>
 
-Offering HTTPS is not enough if a user can still be tricked into using `http://`. This header (HSTS) tells the browser to use only HTTPS for this site for the next year, so a threat actor on the network cannot downgrade the connection. Browsers only obey it when it arrives over HTTPS with a trusted certificate, so it works on a live domain but not on `127.0.0.1`.
+Offering HTTPS is not enough if a user can still be tricked into using `http://`. `force_https` redirects HTTP requests to HTTPS when debug mode is off. `strict_transport_security` sends a header (HSTS) that tells the browser to use only HTTPS for this site for the next year, so a threat actor on the network cannot downgrade the connection. Browsers only obey it when it arrives over HTTPS with a trusted certificate, so it works on a live domain but not on `127.0.0.1`. Talisman also sends a basic [Content Security Policy](../content_security_policy/README.md). If you already use Talisman for your own policy, add these settings to your existing code, as you only need one `Talisman(...)` in your app.
 
 </td>
 </tr>
 </table>
+
+> [!IMPORTANT]
+> When debug mode is off, Talisman redirects every request to HTTPS, so your pages will not load until TLS and a domain have been configured. While you are testing over HTTP, set `force_https=False` and `session_cookie_secure=False` in `Talisman(...)`, then change both to `True` once TLS and a domain have been configured.
 
 ## Important links
 

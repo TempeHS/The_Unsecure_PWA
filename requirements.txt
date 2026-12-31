@@ -1,6 +1,6 @@
 Flask
 Flask_cors
-Flask-csp
+Flask-talisman
 Flask-WTF
 Flask-Limiter
 qrcode

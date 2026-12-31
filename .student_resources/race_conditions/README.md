@@ -46,7 +46,7 @@ In this example, the vulnerability is easily exploited because of the processing
     END apply_voucher
 ```
 
-> [!Note]
+> [!NOTE]
 > Checking the lock and setting it must happen as one step that cannot be interrupted, otherwise two threads could both see the lock as free. Built-in locks, such as Python's `threading.Lock()`, do this for you.
 
 ## Vulnerability example - timing attack

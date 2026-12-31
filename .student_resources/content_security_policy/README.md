@@ -12,41 +12,159 @@ Students can either follow the CSP documentation to design their policy or they 
 
 ### Installation
 
-Install the extension using pip. [Pypi Link](https://pypi.python.org/pypi/flask-csp)
+[Flask-Talisman](https://pypi.org/project/flask-talisman/) is an extension that adds security headers, including your CSP, to a Flask app. It is listed in [requirements.txt](../../requirements.txt), or you can install it using pip.
 
 ```bash
-$ pip install flask-csp
+$ pip install flask-talisman
 ```
 
 ## Usage
 
-Add the csp_header(...) decorator after the app.route(...) decorator to create a csp header on each route. The decorator can either be passed no value (Add default policies) or custom values by a dict (Add custom policies).
+Write your policy as a Python dictionary, then pass it to `Talisman(...)` once, straight after you create the app. Talisman sends the policy with every response, so you do not need to add anything to each route.
 
-### Add default header
+### Add the policy to every page
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[main.py](../../main.py), app setup
 
 ```python
-    @app.route('/', methods=['POST', 'GET'])
-    @app.route('/index.html', methods=['GET'])
-    @csp_header({
-        "base-uri": "'self'",
-        "default-src": "'self'",
-        "style-src": "'self'",
-        "script-src": "'self'",
-        "img-src": "*",
-        "media-src": "'self'",
-        "font-src": "'self'",
-        "object-src": "'self'",
-        "child-src": "'self'",
-        "connect-src": "'self'",
-        "worker-src": "'self'",
-        "report-uri": "/csp_report",
-        "frame-ancestors": "'none'",
-        "form-action": "'self'",
-        "frame-src": "'none'",
-    })
-    def index():
-        #index implementation
+from flask_cors import CORS
+import user_management as dbHandler
 
+app = Flask(__name__)
+# Enable CORS to allow cross-origin requests (needed for CSRF demo in Codespaces)
+CORS(app)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
+from flask_talisman import Talisman
+import user_management as dbHandler
+
+app = Flask(__name__)
+
+csp = {
+    "base-uri": "'self'",
+    "default-src": "'self'",
+    "style-src": "'self'",
+    "script-src": "'self'",
+    "img-src": "*",
+    "media-src": "'self'",
+    "font-src": "'self'",
+    "object-src": "'self'",
+    "child-src": "'self'",
+    "connect-src": "'self'",
+    "worker-src": "'self'",
+    "report-uri": "/csp_report",
+    "frame-ancestors": "'none'",
+    "form-action": "'self'",
+    "frame-src": "'none'",
+}
+
+talisman = Talisman(
+    app,
+    content_security_policy=csp,
+    frame_options="DENY",
+)
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+Each line of the dictionary is one rule: the type of content, then where it may come from. For example, `"script-src": "'self'"` means "only run scripts from my own server". Talisman turns the dictionary into a header and also adds other useful headers, such as `X-Content-Type-Options`, for you.
+
+</td>
+</tr>
+</table>
+
+> [!IMPORTANT]
+> When debug mode is off, Talisman redirects every request to HTTPS and only sends the session cookie over HTTPS. Your pages will not load until [TLS](../SSL_TLS_Encryption/README.md) and a domain have been configured. While you are testing over HTTP, add `force_https=False` and `session_cookie_secure=False` to `Talisman(...)`, then remove them once TLS and a domain have been configured.
+
+### Allow the Google font
+
+The first line of [style.css](../../static/css/style.css) loads the Nunito font from Google. A policy of `'self'` blocks it, so your pages will show a plain font instead. Google uses two websites, one for the CSS and one for the font files, so you need to allow both.
+
+<table>
+<tr>
+<th align="left">Before: font blocked</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
+csp = {
+    # ...
+    "style-src": "'self'",
+    "font-src": "'self'",
+}
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">After: font allowed</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
+csp = {
+    # ...
+    "style-src": "'self' https://fonts.googleapis.com",
+    "font-src": "'self' https://fonts.gstatic.com",
+}
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it works</th>
+<td>
+
+You are naming the only two outside websites your app needs, and everything else stays blocked. If your policy only has `default-src`, add both lines to it. If you use the `<meta>` tag below, make the same change there. A stricter option is to download the font and serve it from your own `static` folder, so the policy can stay at `'self'`.
+
+</td>
+</tr>
+</table>
+
+### Report violations to the system log
+
+The `report-uri` rule tells the browser where to send a report when it blocks something. Add a route to receive the reports.
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
+# No route: blocked attacks are never recorded
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[main.py](../../main.py)
+
+```python
 # report any CSP violations to the system log.
 @app.route("/csp_report", methods=["POST"])
 @csrf.exempt
@@ -54,6 +172,65 @@ def csp_report():
     app.logger.critical(request.data.decode())
     return "done"
 ```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+You can see what was blocked and on which page, which helps you to spot an attack or fix a mistake in your policy. The browser cannot include a CSRF token in its report, so this route needs `@csrf.exempt`. Leave that line out if you have not set up [CSRF protection](../CSRF/README.md) yet.
+
+</td>
+</tr>
+</table>
+
+### Change the policy for one page
+
+Sometimes one page needs a different rule. For example, a [2FA](../two_factor_authentication/README.md) page shows its QR code as a `data:` image, which `"img-src": "*"` does not allow. Add the `@talisman(...)` decorator between `@app.route(...)` and the function.
+
+<table>
+<tr>
+<th align="left">❌ Unsecure</th>
+<td>
+
+[main.py](../../main.py), policy loosened for the whole app
+
+```python
+csp = {
+    # ...
+    "img-src": "* data:",
+}
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">✅ Secure</th>
+<td>
+
+[main.py](../../main.py), policy loosened for one page
+
+```python
+@app.route("/enable_2fa", methods=["GET", "POST"])
+@talisman(
+    content_security_policy={**csp, "img-src": "'self' data:"}
+)
+def enable_2fa():
+    # ...
+```
+
+</td>
+</tr>
+<tr>
+<th align="left">💡 Why it is better</th>
+<td>
+
+Every other page keeps the stricter policy. `{**csp, ...}` copies your main policy and changes only the rule you name. Without it, the page would lose all of your other rules. If you also use the `<meta>` tag below, add `data:` to its `img-src` rule too.
+
+</td>
+</tr>
+</table>
 
 ### Add a matching CSP meta tag to the `layout.html` template.
 
@@ -70,8 +247,8 @@ def csp_report():
 </html>
 ```
 
-> [!Note]
-> Browsers ignore `frame-ancestors` and `report-uri` in a `<meta>` tag, so those rules must be sent in the header.
+> [!NOTE]
+> Browsers ignore `frame-ancestors` and `report-uri` in a `<meta>` tag, so those rules must be sent in the header. When a page has both a header and a `<meta>` tag, the browser obeys both, so if you loosen a rule in one, loosen it in the other too.
 
 ## Unsecure and secure patterns
 
@@ -101,19 +278,23 @@ CORS(app)
 [main.py](../../main.py)
 
 ```python
+from flask_talisman import Talisman
+
 app = Flask(__name__)
 
+csp = {
+    "default-src": "'self'",
+    "base-uri": "'self'",
+    "object-src": "'none'",
+    "form-action": "'self'",
+    "frame-ancestors": "'none'",
+}
 
-@app.after_request
-def add_csp(response):
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; "
-        "base-uri 'self'; "
-        "object-src 'none'; "
-        "form-action 'self'; "
-        "frame-ancestors 'none'"
-    )
-    return response
+talisman = Talisman(
+    app,
+    content_security_policy=csp,
+    frame_options="DENY",
+)
 ```
 
 </td>
@@ -122,7 +303,7 @@ def add_csp(response):
 <th align="left">💡 Why it is better</th>
 <td>
 
-With no policy, the browser runs any script that reaches the page. With this policy, it only loads content from the app's own server and refuses inline scripts, so an injected `<script>` or `onerror` does nothing. The decorator shown above protects one route at a time, while `after_request` covers every response. Use one approach or the other. The quotes around `'self'` are required, because without them the browser looks for a website named `self`.
+With no policy, the browser runs any script that reaches the page. With this policy, it only loads content from the app's own server and refuses inline scripts, so an injected `<script>` or `onerror` does nothing. This is a shorter version of the policy shown above, because `default-src` covers scripts, styles, images and other content you do not list. Talisman sends it with every response, so no page is missed. The quotes around `'self'` are required, because without them the browser looks for a website named `self`.
 
 </td>
 </tr>
